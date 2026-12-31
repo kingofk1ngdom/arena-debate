@@ -49,7 +49,9 @@ button:disabled {
 button:focus-visible,
 textarea:focus-visible,
 input:focus-visible,
-.log:focus-visible {
+.log:focus-visible,
+h1[tabindex="-1"]:focus-visible,
+h2[tabindex="-1"]:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 4px;
 }
@@ -183,9 +185,6 @@ textarea {
   letter-spacing: -0.012em;
   background: none;
   border: none;
-}
-textarea:focus-visible {
-  outline: none;
 }
 .tools {
   border-top: 1px solid #41423e;

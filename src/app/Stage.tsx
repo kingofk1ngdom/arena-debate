@@ -218,7 +218,9 @@ export default function Stage({
           Share
         </button>
       </div>
-      <h1>{s.topic}</h1>
+      <h1 id="debate-title" tabIndex={-1}>
+        {s.topic}
+      </h1>
       <div className="stagegrid">
         <section className="chat">
           <div className="row bar">
@@ -229,6 +231,7 @@ export default function Stage({
             {!done && (
               <div className="row">
                 <button
+                  aria-label={`Playback speed: ${speed}× (change speed)`}
                   onClick={() =>
                     setSpeed(speed === 1 ? 2 : speed === 2 ? 4 : 1)
                   }
@@ -255,6 +258,8 @@ export default function Stage({
           </div>
           <div
             className="log"
+            role="region"
+            aria-label="Debate transcript"
             tabIndex={0}
             ref={log}
             onScroll={(e) => {
@@ -375,6 +380,7 @@ export default function Stage({
         <Modal title="Share debate" close={() => setShare(undefined)}>
           <p>{s.topic}</p>
           <input
+            aria-label="Debate link"
             readOnly
             value={location.href}
             onFocus={(e) => e.target.select()}

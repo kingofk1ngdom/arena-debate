@@ -46,14 +46,23 @@ export function Modal({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current!;
+    const opener = document.activeElement;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
   }, []);
   return (
     <dialog
       aria-label={title}
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close();
       }}
@@ -97,6 +106,15 @@ function Brand({ id }: { id: number }) {
     </span>
   );
 }
+function focusDestination(id: string) {
+  const heading = document.getElementById(id);
+  heading?.focus({ preventScroll: true });
+  if (id === "gallery-title") {
+    document.getElementById("gallery")?.scrollIntoView();
+  } else {
+    window.scrollTo(0, 0);
+  }
+}
 export default function Arena({
   demo,
   live,
@@ -115,6 +133,13 @@ export default function Arena({
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [all, setAll] = useState(false);
+  const pendingFocus = useRef<string | null>(null);
+  useEffect(() => {
+    if (pendingFocus.current) {
+      focusDestination(pendingFocus.current);
+      pendingFocus.current = null;
+    }
+  }, [session]);
   async function enter(id?: string) {
     setLoading(true);
     setError("");
@@ -122,9 +147,9 @@ export default function Arena({
       const s = await request(
         id ? { action: "open", id } : { action: "start", topic, chaos, order },
       );
+      pendingFocus.current = "debate-title";
       setSession(s);
       history.replaceState(null, "", "?debate=" + s.id);
-      window.scrollTo(0, 0);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -146,13 +171,15 @@ export default function Arena({
         .catch(() => setError("The gallery is temporarily unavailable."));
   }, [session]);
   function home(gallery = false) {
-    setSession(undefined);
+    const target = gallery ? "gallery-title" : "home-title";
+    if (session) {
+      pendingFocus.current = target;
+      setSession(undefined);
+    } else {
+      focusDestination(target);
+    }
     history.replaceState(null, "", "/");
     setError("");
-    requestAnimationFrame(() => {
-      if (gallery) document.getElementById("gallery")?.scrollIntoView();
-      else window.scrollTo(0, 0);
-    });
   }
   // What the cards show: a role whose provider has no key is played by one that has.
   const shown = resolveOrder(order, live);
@@ -209,7 +236,7 @@ export default function Arena({
       ) : (
         <main>
           <section className="hero">
-            <h1>
+            <h1 id="home-title" tabIndex={-1}>
               What’s up for <i>debate?</i>
             </h1>
             <p>Four AI voices. Six rounds. You decide who wins.</p>
@@ -302,10 +329,12 @@ export default function Arena({
           </section>
           <section id="gallery">
             <div className="heading">
-              <h2>Popular debates</h2>
+              <h2 id="gallery-title" tabIndex={-1}>
+                Popular debates
+              </h2>
               <span />
               {list.length > 3 && (
-                <button onClick={() => setAll(!all)}>
+                <button aria-expanded={all} onClick={() => setAll(!all)}>
                   {all ? "Show less" : "View all"} <ArrowUpRight />
                 </button>
               )}
